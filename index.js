@@ -113,6 +113,10 @@ export {
     registerLinkType,
 } from './ontology/link-types.js';
 
+// Relations: what an edge means — a vocabulary a domain declares and checks its own edges with (opt-in; edge types
+// stay free strings for every graph).
+export { CORE_RELATIONS, relations, isRelationId, namespaceOf } from './ontology/relations.js';
+
 // ─── Actors & Session ─────────────────────────────────────────────────────────
 // Independent of graph structure. Layered on top without modifying any core state.
 //
