@@ -1,6 +1,6 @@
 {
   "name": "@wity/graph-headless",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Headless, ontologically-grounded directed graph library. Pure state, layout, traversal, and geometry — zero DOM dependencies.",
   "type": "module",
   "main": "./dist/graph-headless.cjs",
@@ -10,6 +10,10 @@
       "import": "./dist/graph-headless.esm.js",
       "require": "./dist/graph-headless.cjs",
       "default": "./dist/graph-headless.esm.js"
+    },
+    "./relations": {
+      "import": "./ontology/relations.js",
+      "default": "./ontology/relations.js"
     }
   },
   "scripts": {
