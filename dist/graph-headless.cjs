@@ -2628,8 +2628,9 @@ function checkJoins(graph, rules) {
  * (Map<uid, { x, y }>) and changes nothing; the caller applies them as its own edit.
  *
  *   flowLayout(boxes, kind, opts)       grid · row · column — the boxes' reading order, from where they already are
- *   fanLayout(anchor, boxes, opts)      boxes spread evenly beside an anchor, balanced on its middle, in the nearest
- *                                       space no obstacle takes (obstacles never move)
+ *   fanLayout(anchor, boxes, opts)      boxes spread evenly beside an anchor, balanced on its middle, in lines of at
+ *                                       most `perLine` (one side, or around it), in the nearest space no obstacle
+ *                                       takes (obstacles never move)
  *
  * Collision is spatial.js's rectsOverlap — the one overlap test.
  */
@@ -2680,8 +2681,8 @@ function flowLayout(boxes, kind, opts = {}) {
     return out;
 }
 
-/** The sides a fan opens to. */
-const FAN_SIDES = ['right', 'left', 'down', 'up'];
+/** The sides a fan opens to. 'around': its lines alternate right and left of the anchor. */
+const FAN_SIDES = ['right', 'left', 'down', 'up', 'around'];
 
 /** How far a fan looks for free space, and how many rows/columns out it goes. */
 const SEARCH_STEPS = 400;
@@ -2689,15 +2690,18 @@ const RINGS = 6;
 
 /**
  * Boxes spread beside an anchor, as a tree's children beside their parent: a column to its right or left (a row
- * below or above it), in the order given, balanced on the anchor's middle. Where obstacles take that place, the fan
- * slides along its column to the nearest free place — down first, then up, alternately, by `spacing` — and, with
- * none near, opens one column further out. Obstacles (and the anchor) are never moved.
+ * below or above it), in the order given, balanced on the anchor's middle. With `perLine`, a line holds at most that
+ * many and the rest go in further lines, each balanced on the anchor's middle, one further out than the last — or,
+ * `around`, alternately right and left of it, each further out on its side. Where obstacles take that place, the fan
+ * slides along its lines to the nearest free place — down first, then up, alternately, by `spacing` — and, with none
+ * near, opens one line further out. Obstacles (and the anchor) are never moved.
  *
  * @param {{ x: number, y: number, w: number, h: number }} anchor
  * @param {{ uid: string, w: number, h: number }[]} boxes
- * @param {{ side?: 'right'|'left'|'down'|'up', gap?: number, spacing?: number,
+ * @param {{ side?: 'right'|'left'|'down'|'up'|'around', perLine?: number, gap?: number, spacing?: number,
  *           obstacles?: { x: number, y: number, w: number, h: number }[] }} [opts]
- *   gap: from the anchor to the fan (default 60) · spacing: between the fan's boxes, and kept clear of obstacles (40)
+ *   perLine: the most boxes in one line (default: all in one) · gap: from the anchor to the fan, and between its lines
+ *   (default 60) · spacing: between the fan's boxes, and kept clear of obstacles (40)
  * @returns {Map<string, { x: number, y: number }>}
  */
 function fanLayout(anchor, boxes, opts = {}) {
@@ -2706,7 +2710,7 @@ function fanLayout(anchor, boxes, opts = {}) {
     const side = FAN_SIDES.includes(opts.side) ? opts.side : 'right';
     const gap = opts.gap ?? 60;
     const spacing = opts.spacing ?? DEFAULT_GAP;
-    const across = side === 'right' || side === 'left';   // the fan is a column (else a row)
+    const perLine = Number.isInteger(opts.perLine) && opts.perLine > 0 ? opts.perLine : boxes.length;
 
     // what is in the way, kept `spacing` clear of
     const half = spacing / 2;
@@ -2714,22 +2718,33 @@ function fanLayout(anchor, boxes, opts = {}) {
         .filter((o) => o && Number.isFinite(o.x) && Number.isFinite(o.y))
         .map((o) => ({ x: o.x - half, y: o.y - half, w: (o.w ?? 0) + spacing, h: (o.h ?? 0) + spacing }));
 
-    // the fan where it would be with nothing in the way: along its axis, centred on the anchor's middle
-    const length = boxes.reduce((s, b) => s + (across ? b.h : b.w), 0) + spacing * (boxes.length - 1);
-    const depth = Math.max(...boxes.map((b) => (across ? b.w : b.h)));
-    const start = across ? anchor.y + anchor.h / 2 - length / 2 : anchor.x + anchor.w / 2 - length / 2;
-    const placeAt = (ring, shift) => {
-        let at = start + shift;
-        return boxes.map((b) => {
-            const off = ring * (depth + gap);
+    // the lines, each with its side and its distance out on that side (what the lines before it there take)
+    const lines = [];
+    const outOn = {};
+    for (let i = 0; i < boxes.length; i += perLine) {
+        const items = boxes.slice(i, i + perLine);
+        const lineSide = side === 'around' ? (lines.length % 2 ? 'left' : 'right') : side;
+        const across = lineSide === 'right' || lineSide === 'left';   // the line is a column (else a row)
+        const length = items.reduce((s, b) => s + (across ? b.h : b.w), 0) + spacing * (items.length - 1);
+        const depth = Math.max(...items.map((b) => (across ? b.w : b.h)));
+        lines.push({ items, side: lineSide, across, length, depth, off: outOn[lineSide] ?? 0 });
+        outOn[lineSide] = (outOn[lineSide] ?? 0) + depth + gap;
+    }
+    const ringDepth = Math.max(...lines.map((l) => l.depth));
+
+    // the fan where it would be: each line along its axis, centred on the anchor's middle, `shift` along it
+    const placeAt = (ring, shift) => lines.flatMap((line) => {
+        const off = line.off + ring * (ringDepth + gap);
+        let at = (line.across ? anchor.y + anchor.h / 2 : anchor.x + anchor.w / 2) - line.length / 2 + shift;
+        return line.items.map((b) => {
             let x, y;
-            if (side === 'right') { x = anchor.x + anchor.w + gap + off; y = at; at += b.h + spacing; }
-            else if (side === 'left') { x = anchor.x - gap - off - b.w; y = at; at += b.h + spacing; }
-            else if (side === 'down') { y = anchor.y + anchor.h + gap + off; x = at; at += b.w + spacing; }
+            if (line.side === 'right') { x = anchor.x + anchor.w + gap + off; y = at; at += b.h + spacing; }
+            else if (line.side === 'left') { x = anchor.x - gap - off - b.w; y = at; at += b.h + spacing; }
+            else if (line.side === 'down') { y = anchor.y + anchor.h + gap + off; x = at; at += b.w + spacing; }
             else { y = anchor.y - gap - off - b.h; x = at; at += b.w + spacing; }
             return { uid: b.uid, x, y, w: b.w, h: b.h };
         });
-    };
+    });
     const free = (placed) => placed.every((p) => !blocked.some((o) => rectsOverlap(p, o)));
 
     for (let ring = 0; ring < RINGS; ring++) {

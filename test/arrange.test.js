@@ -49,3 +49,34 @@ test('fan: slides to the nearest free place; never over an obstacle; opens furth
     }
     assert.equal(fanLayout(anchor, []).size, 0);
 });
+
+test('fan in lines: at most perLine in each, further lines further out, each balanced on the anchor', () => {
+    const anchor = { x: 100, y: 400, w: 300, h: 100 };
+    const kids = Array.from({ length: 6 }, (_, i) => ({ uid: String(i), w: 300, h: 80 }));
+    const m = fanLayout(anchor, kids, { perLine: 4 });
+    assert.deepEqual([0, 1, 2, 3].map((i) => m.get(String(i)).x), [460, 460, 460, 460], 'the first line');
+    assert.deepEqual([4, 5].map((i) => m.get(String(i)).x), [820, 820], 'the next, one line further out');
+    const mid = (a, b) => (m.get(a).y + m.get(b).y + 80) / 2;
+    assert.equal(mid('0', '3'), 450, 'the first balanced on the anchor');
+    assert.equal(mid('4', '5'), 450, 'and the next');
+    const all = kids.map((k) => rect(m, k));
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(!rectsOverlap(a, b), 'none over another')));
+});
+
+test('fan around: lines alternate right and left, each further out on its side', () => {
+    const anchor = { x: 1000, y: 400, w: 300, h: 100 };
+    const kids = Array.from({ length: 10 }, (_, i) => ({ uid: String(i), w: 300, h: 80 }));
+    const m = fanLayout(anchor, kids, { side: 'around', perLine: 4 });
+    assert.equal(m.get('0').x, 1360, 'first line: right');
+    assert.equal(m.get('4').x, 1000 - 60 - 300, 'second: left');
+    assert.equal(m.get('8').x, 1360 + 300 + 60, 'third: right again, further out');
+    const all = [anchor, ...kids.map((k) => rect(m, k))];
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(!rectsOverlap(a, b), 'none over another, nor the anchor')));
+    // four or fewer: one line, to the right — as a plain fan
+    const few = fanLayout(anchor, kids.slice(0, 3), { side: 'around', perLine: 4 });
+    assert.deepEqual([...few], [...fanLayout(anchor, kids.slice(0, 3))]);
+    // boxed in on the right: still never over what is there
+    const taken = [{ x: 1340, y: 200, w: 400, h: 500 }];
+    const t = fanLayout(anchor, kids, { side: 'around', perLine: 4, obstacles: taken });
+    for (const k of kids) assert.ok(!rectsOverlap(rect(t, k), taken[0]));
+});
