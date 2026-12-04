@@ -78,6 +78,8 @@ export { viewOf, ordered, checkJoins } from './core/graph-view.js';
 
 export { computeLayout, computeNodePosition } from './layout/horizontal-tree.js';
 export { rectsOverlap, getOverlappingNodes, resolveOverlaps, getNodesAroundPoint } from './layout/spatial.js';
+// Arrangements — where a set of boxes goes (grid / row / column; a fan beside an anchor), pure geometry.
+export { flowLayout, fanLayout, FLOW_KINDS, FAN_SIDES } from './layout/arrange.js';
 
 // ─── Geometry ─────────────────────────────────────────────────────────────────
 
