@@ -3295,7 +3295,8 @@ class GraphCanvasState {
  *
  * The core relations are general to any graph, each grounded in the OBO Relation Ontology / BFO (`ro`):
  * related (the plain link), part-of / has-part, precedes / preceded-by, causes, depends-on, derives-from,
- * participates-in, located-in.
+ * participates-in, located-in, and a process's inputs and outputs: has-input / input-of, has-output / output-of (what
+ * a process — an occurant: a run, an event — took and made).
  *
  *   const vocab = relations({ extensions: [{ id: 'script:cuts-to', label: 'cuts to' }] });
  *   vocab.has('causes')                 // true
@@ -3331,6 +3332,10 @@ const CORE_RELATIONS = Object.freeze([
     core('derives-from',    'derives from',      'RO:0001000'),
     core('participates-in', 'participates in',   'RO:0000056'),
     core('located-in',      'located in',        'RO:0001025'),
+    core('has-input',       'has input',         'RO:0002233', { inverse: 'input-of' }),
+    core('input-of',        'input of',          'RO:0002352', { inverse: 'has-input' }),
+    core('has-output',      'has output',        'RO:0002234', { inverse: 'output-of' }),
+    core('output-of',       'output of',         'RO:0002353', { inverse: 'has-output' }),
 ]);
 
 const CORE_BY_ID = new Map(CORE_RELATIONS.map((r) => [r.id, r]));

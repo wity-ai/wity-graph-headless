@@ -1,6 +1,6 @@
 {
   "name": "@wity/graph-headless",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Headless, ontologically-grounded directed graph library. Pure state, layout, traversal, and geometry — zero DOM dependencies.",
   "type": "module",
   "main": "./dist/graph-headless.cjs",
@@ -24,7 +24,13 @@
     "@rollup/plugin-terser": "^0.4.4",
     "rollup": "^4.0.0"
   },
-  "keywords": ["graph", "headless", "directed-graph", "layout", "ontology"],
+  "keywords": [
+    "graph",
+    "headless",
+    "directed-graph",
+    "layout",
+    "ontology"
+  ],
   "license": "MIT",
   "publishConfig": {
     "access": "public"

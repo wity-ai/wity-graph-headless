@@ -11,7 +11,7 @@ test('relation ids: a core name or <namespace>:<name>', () => {
 
 test('the core relations: each grounded, each inverse in the set, frozen', () => {
     const ids = CORE_RELATIONS.map((r) => r.id);
-    assert.deepEqual(ids, ['related', 'part-of', 'has-part', 'precedes', 'preceded-by', 'causes', 'depends-on', 'derives-from', 'participates-in', 'located-in']);
+    assert.deepEqual(ids, ['related', 'part-of', 'has-part', 'precedes', 'preceded-by', 'causes', 'depends-on', 'derives-from', 'participates-in', 'located-in', 'has-input', 'input-of', 'has-output', 'output-of']);
     for (const r of CORE_RELATIONS) {
         if (r.id !== 'related') assert.match(r.ro, /^(BFO|RO):\d{7}$/, r.id);
         if (r.inverse) assert.equal(CORE_RELATIONS.find((x) => x.id === r.inverse)?.inverse, r.id, `${r.id} ↔ ${r.inverse}`);
