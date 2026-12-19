@@ -119,6 +119,10 @@ export {
 // stay free strings for every graph).
 export { CORE_RELATIONS, relations, isRelationId, namespaceOf } from './ontology/relations.js';
 
+// Conditions over the values nodes hold, as data — and seeded chance
+export { evaluatePredicate, validatePredicate } from './ontology/predicate.js';
+export { seededRandom, seedFrom } from './utils/random.js';
+
 // ─── Actors & Session ─────────────────────────────────────────────────────────
 // Independent of graph structure. Layered on top without modifying any core state.
 //
