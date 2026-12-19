@@ -3532,8 +3532,9 @@ function evaluatePredicate(pred, ctx = {}) {
 
 /**
  * Validate a predicate. Never throws — returns `[{ path, message }]` (empty = valid).
- * `ctx.featureExists(featureId)`, `ctx.modeExists(name)`, `ctx.relationExists(name)` and `ctx.measureExists(name)` are
- * optional reference checks.
+ * `ctx.featureExists(featureId)`, `ctx.modeExists(name)` and `ctx.relationExists(name)` are optional reference checks.
+ * `ctx.sinceExists(name)` and `ctx.measureExists(name)` say that the context answers `since` / `measure`, and for what:
+ * without them, those conditions are not ones here.
  */
 function validatePredicate(pred, ctx = {}, path = 'predicate') {
     const errors = [];
@@ -3561,11 +3562,10 @@ function validatePredicate(pred, ctx = {}, path = 'predicate') {
         if (pred.count?.where !== undefined) recurse(pred.count.where, `${path}.count.where`);
         return errors;
     }
-    if ('since' in pred || 'measure' in pred) {
-        const key = 'since' in pred ? 'since' : 'measure';
-        if (typeof pred[key] !== 'string' || !pred[key]) add(path, `${key}: a name`);
-        else if (key === 'since' && ctx.featureExists && !ctx.featureExists(pred.since)) add(path, `unknown feature: ${pred.since}`);
-        else if (key === 'measure' && ctx.measureExists && !ctx.measureExists(pred.measure)) add(path, `unknown measure: ${pred.measure}`);
+    // only where the context can answer them: elsewhere they would be saved and never be so
+    for (const [key, exists] of [['since', ctx.sinceExists], ['measure', ctx.measureExists]]) {
+        if (!(key in pred) || !exists) continue;
+        if (!exists(pred[key])) add(path, `${key}: nothing here is called '${pred[key]}'`);
         if (!COMPARATORS[pred.op]) add(path, `${key}: unknown operator '${pred.op}'`);
         if (typeof pred.value !== 'number') add(path, `${key}: value must be a number`);
         return errors;

@@ -10,13 +10,14 @@ The core layer of [wity-graph](https://github.com/wity-ai/wity-graph). Use stand
 
 Built by [Wity AI](https://www.wity.ai)
 
-## 0.4.5
+## 0.4.6
 
 - **`evaluatePredicate(predicate, ctx)` / `validatePredicate`** — conditions over the values nodes hold, as plain data
   (comparisons, bands, all / any / not, named modes, counts over neighbours). It was wity-system's; it knows nothing
   of system maps, so it lives here for every domain. New, where the context supplies them: a count over a named
   relation (`ctx.graph.related`), how long ago a value changed (`{ since, op, value }`, `ctx.since`), and a number
-  about the whole (`{ measure, op, value }`, `ctx.measure`).
+  about the whole (`{ measure, op, value }`, `ctx.measure`). The last two validate only where the context says it
+  answers them (`ctx.sinceExists`, `ctx.measureExists`).
 - **`seededRandom(seed)` / `seedFrom(...parts)`** — one seeded generator, so the same seed gives the same run.
 
 ## 0.3.0

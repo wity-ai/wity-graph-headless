@@ -36,12 +36,13 @@ test('lasting and the whole: what the context supplies; without it, not so', () 
 });
 
 test('validation says what is wrong, and where', () => {
-    const refs = { featureExists: (f) => f === 'x', relationExists: (r) => r === 'here', measureExists: (m) => m === 'ill' };
+    const refs = { featureExists: (f) => f === 'x', sinceExists: (f) => f === 'x', relationExists: (r) => r === 'here', measureExists: (m) => m === 'ill' };
     assert.deepEqual(validatePredicate({ all: [{ since: 'x', op: '>', value: 1 }, { measure: 'ill', op: '<', value: 1 }, { count: { of: 'here', op: '>', value: 0 } }] }, refs), []);
     const messages = (p) => validatePredicate(p, refs).map((e) => e.message).join('; ');
-    assert.match(messages({ since: 'y', op: '>', value: 1 }), /unknown feature: y/);
-    assert.match(messages({ measure: 'well', op: '>', value: 1 }), /unknown measure: well/);
+    assert.match(messages({ since: 'y', op: '>', value: 1 }), /since: nothing here is called 'y'/);
+    assert.match(messages({ measure: 'well', op: '>', value: 1 }), /measure: nothing here is called 'well'/);
     assert.match(messages({ measure: 'ill', op: '~', value: 'a' }), /operator.*number/);
+    for (const p of [{ since: 'x', op: '>', value: 1 }, { measure: 'ill', op: '>', value: 1 }]) assert.equal(validatePredicate(p, {}).length, 1, 'refused where the context does not answer it');
     assert.match(messages({ count: { of: 'there', op: '>', value: 0 } }), /unknown relation 'there'/);
 });
 
