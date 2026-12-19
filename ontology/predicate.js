@@ -11,6 +11,8 @@
  * A predicate is plain data:
  *
  *   atom (compare)   { feature, op: '>'|'>='|'<'|'<='|'=='|'!=', value }
+ *                    value: { mine: feature } compares with the asker's own — of the things counted or chosen among,
+ *                    those cheaper than what I have (ctx.asker)
  *   atom (band)      { feature, in: [min, max] }
  *   connective       { all: [pred, …] } | { any: [pred, …] } | { not: pred }
  *   mode reference    { mode: 'overload' }                     ← composes modes from modes
@@ -31,6 +33,7 @@
  *   ctx.since(uid, feature)        — for lasting
  *   ctx.measure(name)              — for the whole
  *   ctx.self               — the subject's uid (for graph traversal)
+ *   ctx.asker              — the values of whoever asks, for { mine }
  * What a context does not supply is not so: the condition is false.
  */
 
@@ -43,13 +46,18 @@ const COMPARATORS = {
     '!=': (a, b) => a !== b,
 };
 
-function evalAtom(pred, state) {
+function evalAtom(pred, state, asker) {
     const v = state?.[pred.feature];
     if (v === undefined) return false;
     if (Array.isArray(pred.in)) return v >= pred.in[0] && v <= pred.in[1];
     const cmp = COMPARATORS[pred.op];
-    return cmp ? cmp(v, pred.value) : false;
+    if (!cmp) return false;
+    if (!isMine(pred.value)) return cmp(v, pred.value);
+    const mine = asker?.[pred.value.mine];
+    return mine !== undefined && cmp(v, mine);
 }
+
+const isMine = (v) => !!v && typeof v === 'object' && 'mine' in v;
 
 function neighborUids(ctx) {
     return ctx.graph && ctx.self != null ? (ctx.graph.neighbors(ctx.self) ?? []) : [];
@@ -109,7 +117,7 @@ export function evaluatePredicate(pred, ctx = {}) {
     if ('since' in pred)   return ctx.self != null ? compareTo(ctx.since?.(ctx.self, pred.since), pred) : false;
     if ('measure' in pred) return compareTo(ctx.measure?.(pred.measure), pred);
 
-    if ('feature' in pred) return evalAtom(pred, ctx.state);
+    if ('feature' in pred) return evalAtom(pred, ctx.state, ctx.asker);
 
     return false;
 }
@@ -117,7 +125,8 @@ export function evaluatePredicate(pred, ctx = {}) {
 /**
  * Validate a predicate. Never throws — returns `[{ path, message }]` (empty = valid).
  * `ctx.featureExists(featureId)`, `ctx.modeExists(name)` and `ctx.relationExists(name)` are optional reference checks.
- * `ctx.sinceExists(name)` and `ctx.measureExists(name)` say that the context answers `since` / `measure`, and for what:
+ * `ctx.sinceExists(name)`, `ctx.measureExists(name)` and `ctx.mineExists(name)` say that the context answers `since`,
+ * `measure` and `{ mine }`, and for what:
  * without them, those conditions are not ones here.
  */
 export function validatePredicate(pred, ctx = {}, path = 'predicate') {
@@ -158,6 +167,8 @@ export function validatePredicate(pred, ctx = {}, path = 'predicate') {
     if ('feature' in pred) {
         if (ctx.featureExists && !ctx.featureExists(pred.feature)) add(path, `unknown feature: ${pred.feature}`);
         if (!Array.isArray(pred.in) && !COMPARATORS[pred.op]) add(path, `atom needs a valid op or 'in' band`);
+        // likewise only where there is an asker to compare with
+        if (isMine(pred.value) && !ctx.mineExists?.(pred.value.mine)) add(path, `mine: whoever asks has no '${pred.value.mine}'`);
         return errors;
     }
 

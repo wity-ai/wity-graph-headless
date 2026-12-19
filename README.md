@@ -10,6 +10,11 @@ The core layer of [wity-graph](https://github.com/wity-ai/wity-graph). Use stand
 
 Built by [Wity AI](https://www.wity.ai)
 
+## 0.4.7
+
+- **`value: { mine: feature }`** in a comparison — with the asker's own value (`ctx.asker`), so a thing can choose among
+  others by what it has itself. Validates only where the context says it has an asker (`ctx.mineExists`).
+
 ## 0.4.6
 
 - **`evaluatePredicate(predicate, ctx)` / `validatePredicate`** — conditions over the values nodes hold, as plain data

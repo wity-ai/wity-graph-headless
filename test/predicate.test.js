@@ -35,6 +35,14 @@ test('lasting and the whole: what the context supplies; without it, not so', () 
     assert.equal(evaluatePredicate({ count: { of: 'neighbors', where: { since: 's', op: '>=', value: 14 }, op: '==', value: 2 } }, ctx('b', more)), true, 'asked of each one counted');
 });
 
+test("mine: compared with the asker's own value, whoever is being asked about", () => {
+    const pred = { count: { of: 'neighbors', where: { feature: 'x', op: '>', value: { mine: 'x' } }, op: '==', value: 1 } };
+    assert.equal(evaluatePredicate(pred, ctx('b', { asker: nodes.b })), true, 'one neighbour of b has more than b');
+    assert.equal(evaluatePredicate(pred, ctx('b')), false, 'no asker: not so');
+    assert.deepEqual(validatePredicate(pred, { mineExists: (f) => f === 'x' }), []);
+    assert.equal(validatePredicate(pred, {}).length, 1, 'refused where nobody asks');
+});
+
 test('validation says what is wrong, and where', () => {
     const refs = { featureExists: (f) => f === 'x', sinceExists: (f) => f === 'x', relationExists: (r) => r === 'here', measureExists: (m) => m === 'ill' };
     assert.deepEqual(validatePredicate({ all: [{ since: 'x', op: '>', value: 1 }, { measure: 'ill', op: '<', value: 1 }, { count: { of: 'here', op: '>', value: 0 } }] }, refs), []);
