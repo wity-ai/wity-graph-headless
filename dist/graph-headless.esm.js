@@ -3728,8 +3728,11 @@ class ActorRegistry {
  *     id        {string}       — monotonic session-scoped identifier
  *     type      {string}       — event type string (see types below)
  *     actorId   {string|null}  — who caused this event; null = system / unknown
- *     timestamp {number}       — epoch ms
+ *     t         {number}       — when, epoch ms (graph-player's input names it the same: a log plays as recorded)
  *     payload   {object}       — type-specific data (see types below)
+ *     cause     {string}       — present only when a deed caused it: that act's id (@wity.ai/dial-act) — a change
+ *                                executed, a state declared. Most events have none (a cursor, a reveal, a tick):
+ *                                the graph's own time needs no performative; the link is followed where one exists
  *   }
  *
  * ─── Built-in event types ─────────────────────────────────────────────────────
@@ -3784,12 +3787,15 @@ class SessionLog extends EventBus {
      * @param {string}      event.type
      * @param {object}      [event.payload={}]
      * @param {string|null} [event.actorId=null]
-     * @param {number}      [event.timestamp]   Defaults to Date.now(). Pass an explicit
+     * @param {number}      [event.t]           When, epoch ms. Defaults to Date.now(). Pass an explicit
      *                                           value when ingesting historical/remote events.
+     * @param {number}      [event.timestamp]   The same, as it was named before 0.4.8 — read where t is not given.
+     * @param {string}      [event.cause]       The id of the act that caused it, where a deed did.
      * @returns {object}  The stored event (id stamped)
      */
-    record({ type, payload = {}, actorId = null, timestamp = Date.now() }) {
-        const event = { id: nextId(), type, actorId, timestamp, payload };
+    record({ type, payload = {}, actorId = null, t, timestamp, cause }) {
+        const event = { id: nextId(), type, actorId, t: t ?? timestamp ?? Date.now(), payload };
+        if (cause != null) event.cause = cause;
         this.#events.push(event);
         this.emit('session:event', event);
         return event;
@@ -3805,6 +3811,7 @@ class SessionLog extends EventBus {
      * @param {string}      [filters.typePrefix] — prefix match (e.g. 'node:' matches all node events)
      * @param {number}      [filters.since]      — epoch ms lower bound (inclusive)
      * @param {number}      [filters.until]      — epoch ms upper bound (inclusive)
+     * @param {string}      [filters.cause]      — the events one act caused
      * @returns {object[]}
      */
     getEvents(filters = {}) {
@@ -3812,8 +3819,9 @@ class SessionLog extends EventBus {
             if (filters.actorId    != null && e.actorId  !== filters.actorId)          return false;
             if (filters.type       != null && e.type     !== filters.type)             return false;
             if (filters.typePrefix != null && !e.type.startsWith(filters.typePrefix))  return false;
-            if (filters.since      != null && e.timestamp < filters.since)             return false;
-            if (filters.until      != null && e.timestamp > filters.until)             return false;
+            if (filters.since      != null && e.t < filters.since)                     return false;
+            if (filters.until      != null && e.t > filters.until)                     return false;
+            if (filters.cause      != null && e.cause !== filters.cause)               return false;
             return true;
         });
     }
