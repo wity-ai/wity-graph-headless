@@ -41,6 +41,7 @@
 // ─── Core ─────────────────────────────────────────────────────────────────────
 
 export { GraphAbstract }       from './core/graph-abstract.js';
+export { snapshotDelta, applySnapshotDelta, deltaUids, isEmptyDelta } from './core/snapshot-delta.js';
 export { GraphStore }          from './core/graph-store.js';
 export { EventBus }            from './core/event-bus.js';
 export { SelectionManager }    from './core/selection-manager.js';
